@@ -34,6 +34,8 @@ multiple providers, with copyright overlay and region selection.
   and SDO can also refresh hourly. After a failure the next automatic attempt
   waits 30 minutes.
 - **Retry mechanism**: configurable retry count and delay on network errors.
+  If the first fetch fails at login (network not up yet), it is retried every
+  5 seconds for about a minute, then every 30 seconds.
 - **Fallback**: caches the last valid image and restores it on failure.
 - **Instant startup**: a copy of the last wallpaper is persisted (QML
   LocalStorage) and shown immediately at login, before the network is up; it
@@ -50,13 +52,20 @@ multiple providers, with copyright overlay and region selection.
 
 ## Installation
 
+### Requirements
+
+- `kpackagetool6`, to install the plugin, available as:
+  - `kpackage` on Arch-based distros
+  - `kpackagetool6` on openSUSE-based distros
+  - `kf6-kpackage` on Debian-based distros
+- The QML LocalStorage module, for the instant startup cache. Most distros
+  ship it with Qt Declarative; on Debian and Ubuntu it is a separate package:
+  `qml6-module-qtquick-localstorage`. Without it the plugin still works, but
+  the journal shows `Sql is not defined` or `LocalStorage unavailable`, and at
+  every login the wallpaper stays black until the network is up and the image
+  has been downloaded.
+
 ### From source
-
-Installation requires `kpackagetool6`, available as:
-
-- `kpackage` on Arch-based distros
-- `kpackagetool6` on openSUSE-based distros
-- `kf6-kpackage` on Debian-based distros
 
 ```bash
 git clone https://github.com/itotm/plasma-wallpaper-potd-enhanced.git

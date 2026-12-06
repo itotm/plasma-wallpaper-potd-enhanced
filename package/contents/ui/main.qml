@@ -25,7 +25,12 @@ WallpaperItem {
     readonly property int retryRequestDelay: main.configuration.RetryRequestDelay
     readonly property int retryRequestCount: main.configuration.RetryRequestCount
     readonly property size sourceSize: Qt.size(main.width * Screen.devicePixelRatio, main.height * Screen.devicePixelRatio)
-    readonly property int maxStartupRetries: 10
+    // Startup retries after a failed fetch (network not up yet): the first
+    // ones come quickly, so the wallpaper appears soon after the network does,
+    // then they slow down.
+    readonly property int maxStartupRetries: 16
+    readonly property int fastStartupRetries: 6
+    readonly property int fastStartupRetryInterval: 5000
     readonly property int startupRetryInterval: 30000
     readonly property int maxImageLoadRetries: 3
     readonly property int imageLoadRetryInterval: 10000
@@ -51,6 +56,12 @@ WallpaperItem {
     readonly property string lastValidImagePath: main.configuration.lastValidImagePath || ""
     property bool isLoading: false
     property string lastLoadedUrl: ""
+    // Set in Component.onCompleted. Plasma creates the wallpaper with width,
+    // height and configuration as initial properties, so the size handlers
+    // run before the property bindings (provider, RefetchSignal, ...) have
+    // settled: they then flip from their defaults to the stored values, which
+    // must not be mistaken for a config dialog Apply.
+    property bool _componentComplete: false
     property bool _initialRefreshDone: false
     // True once the first image has actually been displayed. Unlike
     // _initialRefreshDone (which means "initial refresh was attempted"), this
@@ -202,7 +213,10 @@ WallpaperItem {
                 main.pendingImage.destroy();
                 main.pendingImage = null;
             }
-            _dropPendingCachedImage();
+            // The cached restore still decoding (if any) is left alone: it is
+            // not part of the fetch run and keeps the screen from staying black
+            // until the new image arrives, which replaces it anyway. Only a
+            // provider change drops it (see onProviderChanged).
             lastLoadedUrl = "";
         }
         // This run supersedes any retry still scheduled by a previous one.
@@ -220,6 +234,16 @@ WallpaperItem {
         loadingTimeoutTimer.interval = fetchPhaseTimeoutMs;
         loadingTimeoutTimer.restart();
         fetchImage();
+    }
+
+    // Schedules the next fetch attempt while no image has been displayed yet.
+    function _scheduleStartupRetry(reason) {
+        if (_everLoaded || _startupRetryCount >= maxStartupRetries)
+            return;
+        _startupRetryCount++;
+        startupRetryTimer.interval = _startupRetryCount <= fastStartupRetries ? fastStartupRetryInterval : startupRetryInterval;
+        log("Scheduling startup retry " + _startupRetryCount + "/" + maxStartupRetries + reason + " in " + (startupRetryTimer.interval / 1000) + "s");
+        startupRetryTimer.start();
     }
 
     function _handleFetchError(errorText) {
@@ -242,11 +266,7 @@ WallpaperItem {
         // If no image has been displayed yet (startup phase) and we haven't
         // exhausted our startup retries, schedule a retry. Note: the network
         // may not be available right after login, so keep trying.
-        if (!_everLoaded && _startupRetryCount < maxStartupRetries) {
-            _startupRetryCount++;
-            log("Scheduling startup retry " + _startupRetryCount + "/" + maxStartupRetries + " in " + (startupRetryInterval / 1000) + "s");
-            startupRetryTimer.start();
-        }
+        _scheduleStartupRetry("");
     }
 
     function _fetchFromFallbackUrl(url) {
@@ -297,7 +317,8 @@ WallpaperItem {
         // cached copy restored at startup: no need to download it again.
         var cachedCopyOnScreen = result.imageUrl !== ""
             && result.imageUrl === cachedDisplayedUrl
-            && root.currentItem && root.currentItem.isCachedRestore === true;
+            && ((root.currentItem && root.currentItem.isCachedRestore === true)
+                || !!main.pendingCachedImage);
         if (result.imageUrl === lastLoadedUrl || cachedCopyOnScreen) {
             log(cachedCopyOnScreen
                 ? "Fetched image matches the cached copy on screen, skipping load"
@@ -463,7 +484,7 @@ WallpaperItem {
         // At startup the binding flips from the default to the stored config
         // value, which is not a real "Apply" from the config dialog: acting on
         // it would trigger a spurious second fetch racing the initial refresh.
-        if (!_initialRefreshDone)
+        if (!_componentComplete || !_initialRefreshDone)
             return;
         _fromConfigApply = true;
         Qt.callLater(_runConfigRefresh);
@@ -472,13 +493,13 @@ WallpaperItem {
     // like Spotlight return a different one at every request), even if
     // RefetchSignal did not change.
     onPreviewImageUrlChanged: {
-        if (!_initialRefreshDone || previewImageUrl === "")
+        if (!_componentComplete || !_initialRefreshDone || previewImageUrl === "")
             return;
         _fromConfigApply = true;
         Qt.callLater(_runConfigRefresh);
     }
     onProviderChanged: {
-        if (_initialRefreshDone) {
+        if (_componentComplete && _initialRefreshDone) {
             _dropPendingCachedImage();
             cachedDisplayedUrl = "";
             // The current picture stays on screen until the new provider's
@@ -490,6 +511,7 @@ WallpaperItem {
     onWidthChanged: _tryInitialRefresh()
     onHeightChanged: _tryInitialRefresh()
     Component.onCompleted: {
+        _componentComplete = true;
         if (main.configuration && main.configuration.CachedImageUrl) {
             main.configuration.CachedImageUrl = "";
             wallpaper.configuration.writeConfig();
@@ -499,7 +521,8 @@ WallpaperItem {
     }
 
     function _tryInitialRefresh() {
-        if (_initialRefreshDone) return;
+        // Too early before onCompleted: see _componentComplete.
+        if (!_componentComplete || _initialRefreshDone) return;
         if (main.width > 0 && main.height > 0 && main.configuration) {
             _initialRefreshDone = true;
             var today = Utils.localDateString(new Date());
@@ -587,11 +610,7 @@ WallpaperItem {
                 _loadingFromConfigApply = false;
                 isLoading = false;
                 // During startup keep trying so the wallpaper eventually shows.
-                if (!_everLoaded && _startupRetryCount < maxStartupRetries) {
-                    _startupRetryCount++;
-                    log("Scheduling startup retry after timeout " + _startupRetryCount + "/" + maxStartupRetries);
-                    startupRetryTimer.start();
-                }
+                _scheduleStartupRetry(" after timeout");
             }
         }
     }
@@ -609,7 +628,8 @@ WallpaperItem {
     // so the wallpaper is eventually applied instead of leaving a black screen.
     Timer {
         id: startupRetryTimer
-        interval: main.startupRetryInterval
+        // Set by _scheduleStartupRetry before each start.
+        interval: main.fastStartupRetryInterval
         repeat: false
         onTriggered: {
             log("Retrying after startup failure");
@@ -774,11 +794,7 @@ WallpaperItem {
                             // the whole fetch so the wallpaper eventually loads.
                             main._pendingResult = null;
                             main._loadingFromConfigApply = false;
-                            if (_startupRetryCount < maxStartupRetries) {
-                                _startupRetryCount++;
-                                log("Scheduling startup retry " + _startupRetryCount + "/" + maxStartupRetries);
-                                startupRetryTimer.start();
-                            }
+                            main._scheduleStartupRetry(" after image error");
                         } else if (_imageLoadRetryCount < maxImageLoadRetries) {
                             // Already had an image before: retry loading the
                             // same URL a few times (transient errors).
