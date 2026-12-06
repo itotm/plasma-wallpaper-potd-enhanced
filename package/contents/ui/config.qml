@@ -243,6 +243,7 @@ Item {
                 model: [
                     { text: "Bing", value: "bing" },
                     { text: "Chandra X-ray Observatory", value: "chandra" },
+                    { text: "Cleveland Museum of Art", value: "cleveland" },
                     { text: "DSCOVR Earth", value: "dscovr" },
                     { text: "EU Space IotD", value: "euspace" },
                     { text: "ESA Hubble PotM", value: "hubble" },
@@ -255,8 +256,13 @@ Item {
                     { text: "NASA IotD", value: "nasaiotd" },
                     { text: "NOIRLab IotW", value: "noirlab" },
                     { text: "SDO Sun", value: "sdo" },
+                    { text: "SMK – National Gallery of Denmark", value: "smk" },
                     { text: "Spotlight", value: "spotlight" },
-                    { text: "Wikimedia Commons", value: "wikimedia" }
+                    { text: "Wikimedia Commons", value: "wikimedia" },
+                    { text: "Wikimedia Commons Animals", value: "commonsanimals" },
+                    { text: "Wikimedia Commons Architecture", value: "commonsarchitecture" },
+                    { text: "Wikimedia Commons Landscapes", value: "commonslandscapes" },
+                    { text: "Wikimedia Commons Plants", value: "commonsplants" }
                 ]
                 Component.onCompleted: {
                     var index = indexOfValue(cfg_Provider);

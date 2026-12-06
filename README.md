@@ -12,6 +12,11 @@ multiple providers, with copyright overlay and region selection.
   Picture of the Week, NASA Astronomy Picture of the Day, NASA Earth
   Observatory Image of the Day, NASA Image of the Day, NOIRLab Image of the
   Week, Windows Spotlight, and Wikimedia Commons.
+- **Art and featured pictures**: public domain paintings from the Cleveland
+  Museum of Art and SMK (National Gallery of Denmark), and Wikimedia Commons
+  featured pictures of landscapes, animals, plants or architecture. These archives have no picture
+  of the day, so one landscape-oriented picture is picked from them every day
+  (the same on every screen).
 - **Live Earth and Sun**: DSCOVR EPIC, GOES-East (GOES-19) and GOES-West
   (GOES-18) GeoColor full disk, and the Sun from SDO (AIA 171 Å, via
   Helioviewer), shown whole on a black background.

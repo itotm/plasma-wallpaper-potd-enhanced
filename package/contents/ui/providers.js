@@ -1,5 +1,7 @@
 .import "provider-bing.js" as BingProvider
 .import "provider-chandra.js" as ChandraProvider
+.import "provider-cleveland.js" as ClevelandProvider
+.import "provider-commonsfeatured.js" as CommonsFeaturedProvider
 .import "provider-dscovr.js" as DscovrProvider
 .import "provider-euspace.js" as EuSpaceProvider
 .import "provider-earthobservatory.js" as EarthObservatoryProvider
@@ -10,6 +12,7 @@
 .import "provider-nasaiotd.js" as NasaIotdProvider
 .import "provider-noirlab.js" as NoirlabProvider
 .import "provider-sdo.js" as SdoProvider
+.import "provider-smk.js" as SmkProvider
 .import "provider-spotlight.js" as SpotlightProvider
 .import "provider-webb.js" as WebbProvider
 .import "provider-wikimedia.js" as WikimediaProvider
@@ -43,6 +46,16 @@ function buildUrl(provider, market) {
     switch (provider) {
         case "chandra":
             return ChandraProvider.buildUrl(market);
+        case "cleveland":
+            return ClevelandProvider.buildUrl(market);
+        case "commonsanimals":
+            return CommonsFeaturedProvider.buildUrl("animals", market);
+        case "commonsarchitecture":
+            return CommonsFeaturedProvider.buildUrl("architecture", market);
+        case "commonsplants":
+            return CommonsFeaturedProvider.buildUrl("plants", market);
+        case "commonslandscapes":
+            return CommonsFeaturedProvider.buildUrl("landscapes", market);
         case "dscovr":
             return DscovrProvider.buildUrl(market);
         case "euspace":
@@ -65,6 +78,8 @@ function buildUrl(provider, market) {
             return NoirlabProvider.buildUrl(market);
         case "sdo":
             return SdoProvider.buildUrl(market);
+        case "smk":
+            return SmkProvider.buildUrl(market);
         case "spotlight":
             return SpotlightProvider.buildUrl(market);
         case "webb":
@@ -80,6 +95,13 @@ function _parseResponse(provider, responseText, isPortrait) {
     switch (provider) {
         case "chandra":
             return ChandraProvider.parseResponse(responseText, isPortrait);
+        case "cleveland":
+            return ClevelandProvider.parseResponse(responseText, isPortrait);
+        case "commonsanimals":
+        case "commonsarchitecture":
+        case "commonslandscapes":
+        case "commonsplants":
+            return CommonsFeaturedProvider.parseResponse(responseText, isPortrait);
         case "dscovr":
             return DscovrProvider.parseResponse(responseText, isPortrait);
         case "euspace":
@@ -102,6 +124,8 @@ function _parseResponse(provider, responseText, isPortrait) {
             return NoirlabProvider.parseResponse(responseText, isPortrait);
         case "sdo":
             return SdoProvider.parseResponse(responseText, isPortrait);
+        case "smk":
+            return SmkProvider.parseResponse(responseText, isPortrait);
         case "spotlight":
             return SpotlightProvider.parseResponse(responseText, isPortrait);
         case "webb":
@@ -117,6 +141,16 @@ function buildFallbackUrl(provider, market) {
     switch (provider) {
         case "chandra":
             return ChandraProvider.buildFallbackUrl(market);
+        case "cleveland":
+            return ClevelandProvider.buildFallbackUrl(market);
+        case "commonsanimals":
+            return CommonsFeaturedProvider.buildFallbackUrl("animals", market);
+        case "commonsarchitecture":
+            return CommonsFeaturedProvider.buildFallbackUrl("architecture", market);
+        case "commonsplants":
+            return CommonsFeaturedProvider.buildFallbackUrl("plants", market);
+        case "commonslandscapes":
+            return CommonsFeaturedProvider.buildFallbackUrl("landscapes", market);
         case "eso":
             return EsoProvider.buildFallbackUrl(market);
         case "goeseast":
@@ -127,6 +161,8 @@ function buildFallbackUrl(provider, market) {
             return HubbleProvider.buildFallbackUrl(market);
         case "noirlab":
             return NoirlabProvider.buildFallbackUrl(market);
+        case "smk":
+            return SmkProvider.buildFallbackUrl(market);
         case "webb":
             return WebbProvider.buildFallbackUrl(market);
         default:

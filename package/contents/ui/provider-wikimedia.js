@@ -48,7 +48,12 @@ function parseResponse(responseText, isPortrait) {
     if (!page) {
         return null;
     }
+    return resultFromPage(page);
+}
 
+// Builds the provider result from a MediaWiki page with imageinfo (url,
+// optional thumburl, extmetadata). Shared with provider-commonsfeatured.js.
+function resultFromPage(page) {
     var info = page.imageinfo[0];
     var imageUrl = info.thumburl || info.url;
     var thumbnailUrl = imageUrl;
